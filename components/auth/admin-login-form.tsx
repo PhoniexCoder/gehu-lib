@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Loader2, Shield } from "lucide-react"
+import { Loader2 } from "lucide-react"
 
 export function AdminLoginForm() {
   const [formData, setFormData] = useState({
@@ -54,9 +54,7 @@ export function AdminLoginForm() {
         <img src="/gehu.png" alt="Library Logo" className="h-24 w-24 rounded-full shadow-lg" />
       </div>
       <CardHeader className="text-center">
-        <div className="mx-auto w-12 h-12 bg-red-500/20 rounded-full flex items-center justify-center mb-4">
-          <Shield className="w-6 h-6 text-red-400" />
-        </div>
+        
         <CardTitle className="text-2xl font-bold text-white">Admin Login</CardTitle>
         <CardDescription className="text-white/70">Access the administrative dashboard</CardDescription>
       </CardHeader>

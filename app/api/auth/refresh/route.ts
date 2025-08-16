@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { verifyToken } from "@/lib/auth"
+import { verifyToken, generateToken } from "@/lib/auth"
 import type { Student } from "@/lib/models/Student"
 import { connectToDatabase } from "@/lib/mongodb"
 
@@ -22,8 +22,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Generate new tokens
-    const newAccessToken = generateToken(student, 'access')
-    const newRefreshToken = generateToken(student, 'refresh')
+    const newAccessToken = await generateToken(student, 'access')
+    const newRefreshToken = await generateToken(student, 'refresh')
 
     // Update refresh token in DB
     await db.collection('students').updateOne(
@@ -54,7 +54,4 @@ export async function POST(request: NextRequest) {
   }
 }
 
-function generateToken(student: Student, type: 'access' | 'refresh') {
-  const { generateToken } = require('@/lib/auth')
-  return generateToken(student, type)
-}
+

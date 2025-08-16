@@ -1,6 +1,5 @@
 import bcrypt from "bcryptjs"
-import jwt from "jsonwebtoken"
-import { jwtVerify } from "jose"
+import { SignJWT, jwtVerify } from "jose"
 import type { Student } from "./models/Student"
 
 if (!process.env.JWT_SECRET || !process.env.JWT_REFRESH_SECRET) {
@@ -17,17 +16,20 @@ export async function verifyPassword(password: string, hashedPassword: string): 
   return await bcrypt.compare(password, hashedPassword)
 }
 
-export function generateToken(student: Student, tokenType: 'access' | 'refresh'): string {
-  return jwt.sign(
-    {
-      studentId: student._id,
-      email: student.email,
-      studentNumber: student.studentId,
-      tokenType
-    },
-    tokenType === 'access' ? JWT_SECRET : process.env.JWT_REFRESH_SECRET!,
-    { expiresIn: tokenType === 'access' ? "15m" : "7d" }
-  )
+export async function generateToken(student: Student, tokenType: 'access' | 'refresh'): Promise<string> {
+  const secret = new TextEncoder().encode(tokenType === 'access' ? JWT_SECRET : process.env.JWT_REFRESH_SECRET!)
+  const payload = {
+    studentId: student._id,
+    email: student.email,
+    studentNumber: student.studentId,
+    tokenType
+  }
+  
+  return await new SignJWT(payload)
+    .setProtectedHeader({ alg: 'HS256' })
+    .setIssuedAt()
+    .setExpirationTime(tokenType === 'access' ? '15m' : '7d')
+    .sign(secret)
 }
 
 export async function verifyToken(token: string): Promise<{ 

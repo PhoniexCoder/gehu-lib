@@ -29,8 +29,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Generate tokens
-    const accessToken = generateToken(student, 'access')
-    const refreshToken = generateToken(student, 'refresh')
+    const accessToken = await generateToken(student, 'access')
+    const refreshToken = await generateToken(student, 'refresh')
 
     // Store refresh token in database
     await db.collection("students").updateOne(

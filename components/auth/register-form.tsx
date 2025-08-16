@@ -76,7 +76,7 @@ export function RegisterForm() {
 
   return (
     <Card className="w-full max-w-md bg-white/5 backdrop-blur-2xl border border-white/20 rounded-2xl shadow-2xl shadow-black/10">
-      <div className="flex justify-center pt-6">
+      <div className="flex justify-center">
         <img src="/gehu.png" alt="Library Logo" className="h-24 w-24 rounded-full shadow-lg" />
       </div>
       <CardHeader className="text-center">
@@ -84,7 +84,7 @@ export function RegisterForm() {
         <CardDescription className="text-white/80">Register for library access</CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-2">
           {error && (
             <Alert className="bg-red-500/20 border-red-500/50 text-white">
               <AlertDescription>{error}</AlertDescription>
@@ -163,7 +163,7 @@ export function RegisterForm() {
             <div className="space-y-2">
               <Label className="text-white">Year</Label>
               <Select onValueChange={(value) => handleSelectChange("year", value)}>
-                <SelectTrigger className="bg-white/20 border-white/30 text-white">
+                <SelectTrigger className="bg-white/20 border-white/30 text-white data-[placeholder]:text-white/60">
                   <SelectValue placeholder="Select year" />
                 </SelectTrigger>
                 <SelectContent>
@@ -178,7 +178,7 @@ export function RegisterForm() {
             <div className="space-y-2">
               <Label className="text-white">Semester</Label>
               <Select onValueChange={(value) => handleSelectChange("semester", value)}>
-                <SelectTrigger className="bg-white/20 border-white/30 text-white">
+                <SelectTrigger className="bg-white/20 border-white/30 text-white data-[placeholder]:text-white/60">
                   <SelectValue placeholder="Select sem" />
                 </SelectTrigger>
                 <SelectContent>

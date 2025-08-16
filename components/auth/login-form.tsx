@@ -64,7 +64,7 @@ export function LoginForm() {
           <CardTitle className="text-3xl font-bold bg-gradient-to-r from-primary to-emerald-400 bg-clip-text text-transparent">
             Library Portal
           </CardTitle>
-          <CardDescription className="text-muted-foreground/80">
+          <CardDescription className="text-white/80">
             Access your academic resources
           </CardDescription>
         </CardHeader>
@@ -72,8 +72,8 @@ export function LoginForm() {
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <Alert className="bg-pink-500/20 border-pink-500/50 text-pink-200">
-                <AlertDescription className="flex items-center gap-2">
+              <Alert className="bg-pink-500/20 border-pink-500/50">
+                <AlertDescription className="flex items-center gap-2 text-red-800">
                   <AlertCircle className="h-4 w-4" />
                   {error}
                 </AlertDescription>
