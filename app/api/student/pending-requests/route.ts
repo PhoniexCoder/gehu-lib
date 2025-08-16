@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
     const { db } = await connectToDatabase()
     const studentId = new ObjectId(decoded.studentId)
 
-    console.log("Querying pending_requests for studentId:", studentId)
+    
 
     // Get student's pending requests
     const pendingRequests = await db
@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
       .sort({ requestDate: -1 })
       .toArray()
 
-    console.log("Result of pending_requests query:", pendingRequests)
+    
 
     return NextResponse.json({ requests: pendingRequests })
   } catch (error) {

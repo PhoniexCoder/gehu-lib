@@ -43,7 +43,7 @@ export default function AdminStats({ stats }: AdminStatsProps) {
   ]
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
       {statCards.map((stat, index) => (
         <Card key={index} className="bg-white/80 backdrop-blur-sm border-red-100">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">

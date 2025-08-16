@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
 
     const { db } = await connectToDatabase()
 
-    console.log("Querying issued_books for studentId from decoded token:", decoded.studentId)
+    
 
     // Get issued books for the student with book details
     const issuedBooks = await db

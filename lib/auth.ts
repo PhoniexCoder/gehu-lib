@@ -19,7 +19,7 @@ export async function verifyPassword(password: string, hashedPassword: string): 
 export async function generateToken(student: Student, tokenType: 'access' | 'refresh'): Promise<string> {
   const secret = new TextEncoder().encode(tokenType === 'access' ? JWT_SECRET : process.env.JWT_REFRESH_SECRET!)
   const payload = {
-    studentId: student._id,
+    studentId: student._id.toString(),
     email: student.email,
     studentNumber: student.studentId,
     tokenType
@@ -55,7 +55,7 @@ export async function verifyToken(token: string): Promise<{
       studentNumber: payload.studentNumber.toString()
     }
   } catch (error) {
-    console.log("Token verification failed:", error)
+    
     return null
   }
 }

@@ -3,7 +3,15 @@ import { verifyToken, generateToken } from "@/lib/auth"
 import type { Student } from "@/lib/models/Student"
 import { connectToDatabase } from "@/lib/mongodb"
 
+export async function GET(request: NextRequest) {
+  return handleRefresh(request);
+}
+
 export async function POST(request: NextRequest) {
+  return handleRefresh(request);
+}
+
+async function handleRefresh(request: NextRequest) {
   const refreshToken = request.cookies.get('refreshToken')?.value
   const originalPath = request.cookies.get('originalPath')?.value || '/dashboard'
 
@@ -13,8 +21,8 @@ export async function POST(request: NextRequest) {
 
   try {
     const { db } = await connectToDatabase()
-    const student = await db.collection('students').findOne({ 
-      refreshToken 
+    const student = await db.collection('students').findOne({
+      refreshToken
     }) as Student | null
 
     if (!student) {
@@ -32,7 +40,7 @@ export async function POST(request: NextRequest) {
     )
 
     const response = NextResponse.redirect(new URL(originalPath, request.url))
-    
+
     // Set new tokens as HTTP-only cookies
     response.cookies.set('auth-token', newAccessToken, {
       httpOnly: true,
@@ -53,5 +61,3 @@ export async function POST(request: NextRequest) {
     return NextResponse.redirect(new URL('/login', request.url))
   }
 }
-
-

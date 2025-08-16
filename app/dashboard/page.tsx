@@ -176,7 +176,7 @@ export default function DashboardPage() {
           {/* Main Content */}
           <div className="xl:col-span-3 space-y-6 lg:space-y-8">
             {/* Quick Stats Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
               <Card className="glass-card border-slate-200/60">
                 <CardContent className="p-4 sm:p-6">
                   <div className="flex items-center justify-between">
@@ -340,7 +340,7 @@ export default function DashboardPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="space-y-3 sm:space-y-4">
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                     {issuedBooks.map((book) => (
                       <ModernBookCard key={book._id} book={book} />
                     ))}

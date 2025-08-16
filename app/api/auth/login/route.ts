@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
       {
         message: "Login successful",
         student: {
-          id: student._id,
+          id: student._id.toString(),
           name: student.name,
           email: student.email,
           studentId: student.studentId,
