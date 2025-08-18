@@ -19,7 +19,7 @@ export function BookPreview({ book, onConfirm, onCancel, isLoading = false }: Bo
       <Card className="w-full max-w-md">
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle>Request Book Approval</CardTitle>
+            <CardTitle>Confirm Book</CardTitle>
             <Button variant="ghost" size="sm" onClick={onCancel}>
               <X className="w-4 h-4" />
             </Button>
@@ -83,10 +83,10 @@ export function BookPreview({ book, onConfirm, onCancel, isLoading = false }: Bo
           <div className="bg-orange-50 p-3 rounded-lg border border-orange-200">
             <div className="flex items-center gap-2 mb-1">
               <Clock className="w-4 h-4 text-orange-600" />
-              <p className="text-sm font-medium text-orange-800">Approval Required</p>
+              <p className="text-sm font-medium text-orange-800">Confirmation Required</p>
             </div>
             <p className="text-sm text-orange-700">
-              Your request will be reviewed by an admin. Once approved, the book will be issued for 5 months.
+              Once confirmed, the book will be issued for 5 months immedietly.
             </p>
           </div>
 
@@ -100,7 +100,7 @@ export function BookPreview({ book, onConfirm, onCancel, isLoading = false }: Bo
               ) : (
                 <>
                   <Clock className="w-4 h-4 mr-2" />
-                  Submit Request
+                  Confirm
                 </>
               )}
             </Button>

@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { QrCode } from "lucide-react"
+import { QrCode, Loader2 } from "lucide-react"
 import { BarcodeScanner } from "./barcode-scanner"
 import { BookPreview } from "./book-preview"
 import { fetchBookByISBN, type BookInfo } from "@/lib/utils/book-api"
@@ -17,11 +17,13 @@ export function FloatingScannerButton({ onBookRequested }: FloatingScannerButton
   const [showPreview, setShowPreview] = useState(false)
   const [scannedBook, setScannedBook] = useState<BookInfo | null>(null)
   const [isRequesting, setIsRequesting] = useState(false)
+  const [isFetching, setIsFetching] = useState(false) // NEW state for fetching book info
   const { toast } = useToast()
 
   const handleScan = async (isbn: string) => {
     try {
       setShowScanner(false)
+      setIsFetching(true) // start loading spinner
 
       // Fetch book information
       const bookInfo = await fetchBookByISBN(isbn)
@@ -43,6 +45,8 @@ export function FloatingScannerButton({ onBookRequested }: FloatingScannerButton
         description: "Failed to fetch book information. Please try again.",
         variant: "destructive",
       })
+    } finally {
+      setIsFetching(false) // stop loading spinner
     }
   }
 
@@ -51,7 +55,7 @@ export function FloatingScannerButton({ onBookRequested }: FloatingScannerButton
 
     setIsRequesting(true)
     try {
-      const response = await fetch("/api/requests/create", {
+      const response = await fetch("/api/books/issue", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -63,21 +67,21 @@ export function FloatingScannerButton({ onBookRequested }: FloatingScannerButton
       })
 
       const data = await response.json()
-      console.log("Response status:", response.status) // Added log
-      console.log("Response data:", data) // Added log
+      console.log("Response status:", response.status)
+      console.log("Response data:", data)
 
       if (response.ok) {
         toast({
-          title: "Request submitted successfully!",
-          description: `Your request for "${scannedBook.title}" is pending admin approval.`,
+          title: "Book issued successfully!",
+          description: `"${scannedBook.title}" has been added to your dashboard.`,
         })
         setShowPreview(false)
         setScannedBook(null)
         onBookRequested?.()
       } else {
         toast({
-          title: "Request failed",
-          description: data.error ? data.error : JSON.stringify(data) || "Failed to submit book request.",
+          title: "Issue failed",
+          description: data.error ? data.error : JSON.stringify(data) || "Failed to issue book.",
           variant: "destructive",
         })
       }
@@ -106,11 +110,15 @@ export function FloatingScannerButton({ onBookRequested }: FloatingScannerButton
         className="fixed bottom-6 right-6 w-14 h-14 rounded-full shadow-lg hover:shadow-xl transition-shadow bg-blue-600 hover:bg-blue-700 z-40"
         size="icon"
       >
-        <QrCode className="w-6 h-6" />
+        {isFetching ? (
+          <Loader2 className="w-6 h-6 animate-spin" /> // spinner while fetching
+        ) : (
+          <QrCode className="w-6 h-6" />
+        )}
       </Button>
 
       {/* Scanner Modal */}
-      {showScanner && <BarcodeScanner onScan={handleScan} onClose={() => setShowScanner(false)} />} 
+      {showScanner && <BarcodeScanner onScan={handleScan} onClose={() => setShowScanner(false)} />}
 
       {/* Book Preview Modal */}
       {showPreview && scannedBook && (

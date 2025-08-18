@@ -3,7 +3,6 @@ import { connectToDatabase } from "@/lib/mongodb"
 import { verifyToken } from "@/lib/auth"
 import { ObjectId } from "mongodb"
 import type { BookInfo } from "@/lib/utils/book-api"
-import { getIO } from "@/lib/socket"  // 👈 import helper
 
 export async function POST(request: NextRequest) {
   try {
@@ -23,10 +22,9 @@ export async function POST(request: NextRequest) {
     const { db } = await connectToDatabase()
     const studentId = new ObjectId(decoded.studentId)
 
-    // Check limits
+    // Check if student has reached the 5-book limit
     const currentIssued = await db.collection("issued_books").countDocuments({ studentId, status: "issued" })
-    const pendingRequests = await db.collection("pending_requests").countDocuments({ studentId, status: "pending" })
-    if (currentIssued + pendingRequests >= 5) {
+    if (currentIssued >= 5) {
       return NextResponse.json({ error: "You have reached the maximum limit of 5 books" }, { status: 400 })
     }
 
@@ -34,30 +32,60 @@ export async function POST(request: NextRequest) {
     if (await db.collection("issued_books").findOne({ studentId, isbn, status: "issued" })) {
       return NextResponse.json({ error: "You already have this book issued" }, { status: 400 })
     }
-    if (await db.collection("pending_requests").findOne({ studentId, isbn, status: "pending" })) {
-      return NextResponse.json({ error: "You already have a pending request for this book" }, { status: 400 })
+
+    // Find or create the book in the database
+    let book = await db.collection("books").findOne({ isbn: bookInfo.isbn })
+
+    if (!book) {
+      const newBook = {
+        isbn: bookInfo.isbn,
+        title: bookInfo.title,
+        author: bookInfo.author,
+        publisher: bookInfo.publisher || null,
+        publishedYear: bookInfo.publishedYear || null,
+        description: bookInfo.description || null,
+        coverImage: bookInfo.coverImage || null,
+        totalCopies: 1,
+        availableCopies: 0,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }
+      const bookResult = await db.collection("books").insertOne(newBook)
+      book = { ...newBook, _id: bookResult.insertedId }
+    } else {
+      if (book.availableCopies <= 0) {
+        return NextResponse.json({ error: "This book is currently not available" }, { status: 400 })
+      }
+      await db.collection("books").updateOne(
+        { _id: book._id },
+        { $inc: { availableCopies: -1 }, $set: { updatedAt: new Date() } }
+      )
     }
 
-    // Insert new pending request
-    const pendingRequest = {
+    // Create issued book record
+    const issueDate = new Date()
+    const dueDate = new Date()
+    dueDate.setMonth(dueDate.getMonth() + 5)
+
+    const issuedBook = {
       studentId,
+      bookId: book._id,
       isbn: bookInfo.isbn,
-      bookInfo,
-      requestDate: new Date(),
-      status: "pending" as const,
+      issueDate,
+      dueDate,
+      status: "issued" as const,
       createdAt: new Date(),
       updatedAt: new Date(),
     }
-    const requestResult = await db.collection("pending_requests").insertOne(pendingRequest)
 
-    // 🔥 Emit to admins in real-time
-    const io = getIO()
-    if (io) {
-      io.emit("newRequest", { ...pendingRequest, _id: requestResult.insertedId })
-    }
+    const issueResult = await db.collection("issued_books").insertOne(issuedBook)
 
     return NextResponse.json(
-      { message: "Book request submitted successfully. Waiting for admin approval.", requestId: requestResult.insertedId },
+      {
+        message: "Book issued successfully",
+        issuedBookId: issueResult.insertedId,
+        dueDate: dueDate.toISOString(),
+      },
       { status: 201 }
     )
   } catch (error) {

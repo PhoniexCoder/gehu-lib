@@ -1,15 +1,14 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { io } from "socket.io-client" // NEW IMPORT
+import { io } from "socket.io-client"
 import { ModernDashboardHeader } from "@/components/dashboard/modern-dashboard-header"
 import { ModernBookCard } from "@/components/dashboard/modern-book-card"
 import { FloatingScannerButton } from "@/components/scanner/floating-scanner-button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Loader2, BookOpen, Plus, TrendingUp, Clock, CheckCircle, AlertCircle } from "lucide-react"
+import { Loader2, BookOpen, Plus, TrendingUp, CheckCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 
 interface Student {
   name: string
@@ -33,53 +32,29 @@ interface IssuedBook {
   }
 }
 
-interface PendingRequest {
-  _id: string
-  isbn: string
-  requestDate: string
-  status: string
-  bookInfo: {
-    title: string
-    author: string
-    coverImage?: string
-  }
-}
-
 export default function DashboardPage() {
   const [student, setStudent] = useState<Student | null>(null)
   const [issuedBooks, setIssuedBooks] = useState<IssuedBook[]>([])
-  const [pendingRequests, setPendingRequests] = useState<PendingRequest[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
 
   const fetchData = async () => {
     try {
-      const [profileResponse, booksResponse, requestsResponse] = await Promise.all([
+      const [profileResponse, booksResponse] = await Promise.all([
         fetch("/api/student/profile"),
         fetch("/api/student/issued-books"),
-        fetch("/api/student/pending-requests"),
       ])
 
       if (!profileResponse.ok) throw new Error("Failed to fetch profile")
       if (!booksResponse.ok) throw new Error("Failed to fetch books")
-      if (!requestsResponse.ok) throw new Error("Failed to fetch requests")
 
-      const [profileData, booksData, requestsData] = await Promise.all([
+      const [profileData, booksData] = await Promise.all([
         profileResponse.json(),
         booksResponse.json(),
-        requestsResponse.json(),
       ])
 
       setStudent(profileData.student)
       setIssuedBooks(booksData.issuedBooks)
-
-      console.log("Raw requests data:", requestsData.requests)
-      const pendingOnly = requestsData.requests.filter((req: PendingRequest) => {
-        console.log("Request status:", req.status, "Type:", typeof req.status)
-        return req.status === "pending"
-      })
-      console.log("Filtered pending requests:", pendingOnly)
-      setPendingRequests(pendingOnly)
     } catch (error) {
       setError("Failed to load dashboard data")
       console.error("Dashboard error:", error)
@@ -92,33 +67,10 @@ export default function DashboardPage() {
     fetchData()
 
     // Socket.IO client setup
-    const socket = io({
-      path: "/api/socket", // Custom path for Socket.IO
-    })
+    const socket = io({ path: "/api/socket" })
 
     socket.on("connect", () => {
       console.log("Connected to Socket.IO server from student dashboard:", socket.id)
-    })
-
-    socket.on("newRequest", (newRequest) => {
-      console.log("New request received via Socket.IO on student dashboard:", newRequest)
-      fetchData() // Re-fetch all data
-    })
-
-    socket.on("requestApproved", (data) => {
-      console.log("Request approved via Socket.IO on student dashboard:", data)
-      // Check if the approved request belongs to this student
-      if (student && data.studentId === student.studentId) {
-        fetchData() // Re-fetch all data
-      }
-    })
-
-    socket.on("requestRejected", (data) => {
-      console.log("Request rejected via Socket.IO on student dashboard:", data)
-      // Check if the rejected request belongs to this student
-      if (student && data.studentId === student.studentId) {
-        fetchData() // Re-fetch all data
-      }
     })
 
     socket.on("disconnect", () => {
@@ -126,9 +78,9 @@ export default function DashboardPage() {
     })
 
     return () => {
-      socket.disconnect() // Clean up on unmount
+      socket.disconnect()
     }
-  }, [student]) // Re-run effect if student changes (though it shouldn't after initial load)
+  }, [student])
 
   const handleBookRequested = () => {
     fetchData()
@@ -159,7 +111,7 @@ export default function DashboardPage() {
     )
   }
 
-  const totalActiveBooks = issuedBooks.length + pendingRequests.length
+  const totalActiveBooks = issuedBooks.length
   const canRequestMore = totalActiveBooks < 5
   const overdueBooks = issuedBooks.filter((book) => new Date(book.dueDate) < new Date()).length
   const dueSoonBooks = issuedBooks.filter((book) => {
@@ -176,7 +128,7 @@ export default function DashboardPage() {
           {/* Main Content */}
           <div className="xl:col-span-3 space-y-6 lg:space-y-8">
             {/* Quick Stats Cards */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
               <Card className="glass-card border-slate-200/60">
                 <CardContent className="p-4 sm:p-6">
                   <div className="flex items-center justify-between">
@@ -196,29 +148,12 @@ export default function DashboardPage() {
                 <CardContent className="p-4 sm:p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm font-medium text-slate-600">Pending Requests</p>
-                      <p className="text-2xl sm:text-3xl font-serif font-bold text-orange-600">
-                        {pendingRequests.length}
-                      </p>
-                      <p className="text-xs text-slate-500">awaiting approval</p>
-                    </div>
-                    <div className="w-10 h-10 sm:w-12 sm:h-12 bg-orange-100 rounded-xl flex items-center justify-center">
-                      <Clock className="w-5 h-5 sm:w-6 sm:h-6 text-orange-600" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="glass-card border-slate-200/60">
-                <CardContent className="p-4 sm:p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
                       <p className="text-sm font-medium text-slate-600">Due Soon</p>
                       <p className="text-2xl sm:text-3xl font-serif font-bold text-amber-600">{dueSoonBooks}</p>
                       <p className="text-xs text-slate-500">within 7 days</p>
                     </div>
                     <div className="w-10 h-10 sm:w-12 sm:h-12 bg-amber-100 rounded-xl flex items-center justify-center">
-                      <AlertCircle className="w-5 h-5 sm:w-6 sm:h-6 text-amber-600" />
+                      <CheckCircle className="w-5 h-5 sm:w-6 sm:h-6 text-amber-600" />
                     </div>
                   </div>
                 </CardContent>
@@ -241,63 +176,6 @@ export default function DashboardPage() {
                 </CardContent>
               </Card>
             </div>
-
-            {pendingRequests.length > 0 ? (
-              <Card className="glass-card border-orange-200/60">
-                <CardHeader className="p-4 sm:p-6 pb-4">
-                  <CardTitle className="text-xl sm:text-2xl font-serif font-bold text-slate-800 flex items-center gap-3">
-                    <div className="w-7 h-7 sm:w-8 sm:h-8 bg-orange-600 rounded-lg flex items-center justify-center">
-                      <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
-                    </div>
-                    Pending Requests ({pendingRequests.length})
-                  </CardTitle>
-                  <CardDescription className="text-slate-600 mt-2">Books awaiting admin approval</CardDescription>
-                </CardHeader>
-                <CardContent className="p-4 sm:p-6 pt-0">
-                  <div className="space-y-3">
-                    {pendingRequests.map((request) => (
-                      <div
-                        key={request._id}
-                        className="flex items-center gap-4 p-4 bg-orange-50 rounded-lg border border-orange-200"
-                      >
-                        {request.bookInfo.coverImage ? (
-                          <img
-                            src={request.bookInfo.coverImage || "/placeholder.svg"}
-                            alt={request.bookInfo.title}
-                            className="w-12 h-16 object-cover rounded"
-                          />
-                        ) : (
-                          <div className="w-12 h-16 bg-orange-100 rounded flex items-center justify-center">
-                            <BookOpen className="w-6 h-6 text-orange-600" />
-                          </div>
-                        )}
-                        <div className="flex-1">
-                          <h4 className="font-semibold text-slate-900">{request.bookInfo.title}</h4>
-                          <p className="text-sm text-slate-600">by {request.bookInfo.author}</p>
-                          <p className="text-xs text-slate-500 mt-1">
-                            Requested {new Date(request.requestDate).toLocaleDateString()}
-                          </p>
-                          <p className="text-xs text-orange-600 font-medium">ISBN: {request.isbn}</p>
-                        </div>
-                        <Badge variant="outline" className="border-orange-300 text-orange-700">
-                          {request.status}
-                        </Badge>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            ) : (
-              <Card className="glass-card border-slate-200/60">
-                <CardContent className="p-6 text-center">
-                  <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                    <CheckCircle className="w-8 h-8 text-slate-400" />
-                  </div>
-                  <h3 className="text-lg font-serif font-bold text-slate-800 mb-2">All Caught Up!</h3>
-                  <p className="text-slate-600 text-sm">No pending book requests at the moment.</p>
-                </CardContent>
-              </Card>
-            )}
 
             {/* Issued Books Section */}
             <Card className="glass-card border-slate-200/60">
@@ -340,7 +218,7 @@ export default function DashboardPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-2 lg:grid-cols-1 gap-4">
                     {issuedBooks.map((book) => (
                       <ModernBookCard key={book._id} book={book} />
                     ))}
@@ -412,14 +290,12 @@ export default function DashboardPage() {
                   variant="outline"
                   className="w-full justify-start border-slate-300 hover:bg-slate-50 bg-transparent text-sm"
                 >
-                  <Clock className="w-4 h-4 mr-2" />
                   Renewal History
                 </Button>
                 <Button
                   variant="outline"
                   className="w-full justify-start border-slate-300 hover:bg-slate-50 bg-transparent text-sm"
                 >
-                  <TrendingUp className="w-4 h-4 mr-2" />
                   Reading Stats
                 </Button>
               </CardContent>
